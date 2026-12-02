@@ -1,4 +1,7 @@
+
 import joblib
+import subprocess
+import sys
 
 from pathlib import Path
 
@@ -56,13 +59,10 @@ for model_name, model in models.items():
     print("Training:", model_name)
     print("=" * 50)
 
-    # Train model using training data only
     model.fit(X_train, y_train)
 
-    # Predict fraud probabilities on validation data
     y_val_probability = model.predict_proba(X_val)[:, 1]
 
-    # Calculate validation PR-AUC
     pr_auc = average_precision_score(
         y_val,
         y_val_probability
@@ -110,6 +110,19 @@ joblib.dump(
 
 print("\nBest model and scaler saved successfully!")
 
-print("Initial threshold: 0.5")
-print("Final threshold will be selected using validation data.")
 
+# Automatically run model evaluation
+print("\n" + "=" * 50)
+print("STARTING AUTOMATIC MODEL EVALUATION")
+print("=" * 50)
+
+EVALUATE_SCRIPT = PROJECT_ROOT / "src" / "evaluate.py"
+
+subprocess.run(
+    [sys.executable, str(EVALUATE_SCRIPT)],
+    check=True
+)
+
+print("\n" + "=" * 50)
+print("COMPLETE TRAINING AND EVALUATION WORKFLOW FINISHED")
+print("=" * 50)
