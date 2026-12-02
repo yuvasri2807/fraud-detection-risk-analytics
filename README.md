@@ -352,7 +352,7 @@ The generated feature importance visualization is stored at:
 
 ## Author
 
-**Adit Ranganathan Suresh**
+**N Yuvasri**
 
 ---
 
