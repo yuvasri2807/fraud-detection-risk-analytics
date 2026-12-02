@@ -1,85 +1,383 @@
 
 import sys
+import joblib
 from pathlib import Path
 
 import streamlit as st
 
 
-# Project paths
+# ==========================================
+# PROJECT CONFIGURATION
+# ==========================================
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SRC_PATH = PROJECT_ROOT / "src"
+MODEL_PATH = PROJECT_ROOT / "model" / "fraud_model.pkl"
 
 sys.path.insert(0, str(SRC_PATH))
 
 from predict import predict_transaction
 
+saved_data = joblib.load(MODEL_PATH)
 
-# Page configuration
+MODEL_NAME = saved_data["model_name"]
+THRESHOLD = saved_data["threshold"]
+
+
+# ==========================================
+# PAGE CONFIGURATION
+# ==========================================
+
 st.set_page_config(
-    page_title="Fraud Detection System",
+    page_title="FraudGuard | Risk Analytics",
     page_icon="💳",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
 
-# Custom styling
+# ==========================================
+# PROFESSIONAL DASHBOARD CSS
+# ==========================================
+
 st.markdown("""
 <style>
-.main-title {
-    font-size: 36px;
-    font-weight: bold;
-    color: #2563EB;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+.stApp {
+    background: #F7F8FC;
+    color: #20243A;
+    font-family: 'Inter', sans-serif;
 }
-.subtitle {
-    color: gray;
-    font-size: 16px;
+
+/* FIX TOP SPACING */
+
+[data-testid="stHeader"] {
+    background: transparent;
+    height: 0rem;
 }
+
+[data-testid="stAppViewBlockContainer"] {
+    padding-top: 0rem !important;
+}
+
+.block-container {
+    max-width: 1250px !important;
+    padding: 0.5rem 2rem 2rem 2rem !important;
+    margin-top: 0rem !important;
+}
+
+/* SIDEBAR */
+
+[data-testid="stSidebar"] {
+    background: #211638;
+    width: 235px !important;
+    min-width: 235px !important;
+}
+
+[data-testid="stSidebar"] > div:first-child {
+    background: #211638;
+}
+
+[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+    padding: 1rem 1rem !important;
+}
+
+[data-testid="stSidebar"] * {
+    color: #F5F1FA;
+    font-size: 12px;
+}
+
+[data-testid="stSidebar"] h1 {
+    font-size: 21px !important;
+    font-weight: 800;
+}
+
+[data-testid="stSidebar"] h3 {
+    font-size: 13px !important;
+    color: #C7B7DF;
+}
+
+.sidebar-caption {
+    color: #B9A8D0;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+}
+
+.sidebar-info {
+    color: #D5CBE3;
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+/* MAIN HEADING */
+
+.main-heading {
+    color: #211638;
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -0.7px;
+    line-height: 1.5;
+    margin: 0;
+    padding: 5px 0;
+}
+
+.main-subheading {
+    color: #77768A;
+    font-size: 12px;
+    margin-bottom: 18px;
+}
+
+/* METRIC CARDS */
+
+.metric-card {
+    background: #FFFFFF;
+    border: 1px solid #E8E8F0;
+    border-radius: 12px;
+    padding: 16px;
+    min-height: 90px;
+    box-shadow: 0 3px 12px rgba(35, 25, 65, 0.035);
+}
+
+.metric-label {
+    color: #858397;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+}
+
+.metric-value {
+    color: #28203F;
+    font-size: 18px;
+    font-weight: 750;
+    margin-top: 9px;
+}
+
+/* SECTION HEADINGS */
+
+.section-heading {
+    color: #29213F;
+    font-size: 17px;
+    font-weight: 750;
+    margin-bottom: 4px;
+}
+
+.section-description {
+    color: #858397;
+    font-size: 11px;
+    margin-bottom: 15px;
+}
+
+/* FORM */
+
+[data-testid="stForm"] {
+    background: #FFFFFF;
+    border: 1px solid #E8E8F0;
+    border-radius: 12px;
+    padding: 18px;
+}
+
+[data-testid="stForm"] h3 {
+    font-size: 14px;
+    color: #29213F;
+}
+
+[data-testid="stWidgetLabel"] p {
+    color: #48465B;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+[data-testid="stNumberInput"] input {
+    font-size: 12px;
+}
+
+[data-testid="stExpander"] {
+    background: #FAFAFD;
+    border: 1px solid #ECEAF2;
+    border-radius: 8px;
+}
+
+/* BUTTONS */
+
+.stFormSubmitButton button {
+    background: #593A83;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 10px;
+}
+
+.stFormSubmitButton button:hover {
+    background: #42275F;
+    color: white;
+    border: none;
+}
+
+/* FOOTER */
+
+.footer {
+    text-align: center;
+    color: #9693A5;
+    font-size: 10px;
+    padding-top: 12px;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
 
-# Dashboard heading
+# ==========================================
+# SIDEBAR
+# ==========================================
+
+with st.sidebar:
+
+    st.markdown("# 💳 FraudGuard")
+
+    st.markdown(
+        '<div class="sidebar-caption">'
+        'FINANCIAL RISK ANALYTICS'
+        '</div>',
+        unsafe_allow_html=True
+    )
+
+    st.divider()
+
+    st.markdown("### PROJECT OVERVIEW")
+
+    st.markdown(
+        """
+        <div class="sidebar-info">
+        Machine learning based credit card
+        fraud detection and transaction
+        risk monitoring.
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.divider()
+
+    st.markdown("### MODEL DETAILS")
+
+    st.markdown(
+        f"""
+        <div class="sidebar-info">
+        <b>Algorithm</b><br>{MODEL_NAME}<br><br>
+        <b>Threshold</b><br>{THRESHOLD:.2f}<br><br>
+        <b>Problem Type</b><br>Binary Classification
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.divider()
+
+    st.markdown("### TECHNOLOGIES")
+
+    for technology in [
+        "Python",
+        "Pandas",
+        "Scikit-learn",
+        "Streamlit",
+        "SHAP",
+        "Docker"
+    ]:
+        st.markdown(
+            f'<div class="sidebar-info">• {technology}</div>',
+            unsafe_allow_html=True
+        )
+
+
+# ==========================================
+# MAIN HEADER
+# ==========================================
+
 st.markdown(
-    '<p class="main-title">💳 Fraud Detection & Financial Risk Analytics</p>',
+    '<div class="main-heading">'
+    'Fraud Detection & Risk Analytics'
+    '</div>',
     unsafe_allow_html=True
 )
 
 st.markdown(
-    '<p class="subtitle">Machine Learning Based Credit Card Fraud Detection</p>',
+    '<div class="main-subheading">'
+    'Intelligent transaction monitoring powered by machine learning'
+    '</div>',
     unsafe_allow_html=True
 )
 
 st.divider()
 
 
-# Project information
+# ==========================================
+# TOP METRICS
+# ==========================================
+
 col1, col2, col3 = st.columns(3)
 
 with col1:
-    st.metric("Machine Learning Model", "Random Forest")
+    st.markdown(
+        f"""
+        <div class="metric-card">
+            <div class="metric-label">Selected ML Model</div>
+            <div class="metric-value">🌲 {MODEL_NAME}</div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
 with col2:
-    st.metric("Optimized Threshold", "0.40")
+    st.markdown(
+        f"""
+        <div class="metric-card">
+            <div class="metric-label">Decision Threshold</div>
+            <div class="metric-value">{THRESHOLD:.2f}</div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
 with col3:
-    st.metric("Detection Type", "Binary Classification")
+    st.markdown(
+        """
+        <div class="metric-card">
+            <div class="metric-label">Detection Category</div>
+            <div class="metric-value">Transaction Risk</div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
 
-st.divider()
+# ==========================================
+# TRANSACTION ANALYSIS
+# ==========================================
 
+st.write("")
 
-# Transaction input form
-st.subheader("🔍 Transaction Details")
+st.markdown(
+    '<div class="section-heading">Transaction Analysis</div>',
+    unsafe_allow_html=True
+)
 
-st.write(
-    "Enter the transaction details below to check whether "
-    "the transaction is genuine or fraudulent."
+st.markdown(
+    '<div class="section-description">'
+    'Provide transaction details to assess potential fraud risk.'
+    '</div>',
+    unsafe_allow_html=True
 )
 
 
 with st.form("transaction_form"):
 
-    st.subheader("Basic Transaction Information")
+    st.markdown("### Basic Transaction Details")
 
     col1, col2 = st.columns(2)
 
@@ -102,14 +400,15 @@ with st.form("transaction_form"):
         "Amount": amount_value
     }
 
-    st.subheader("Anonymized Transaction Features")
+    st.divider()
+
+    st.markdown("### Anonymized PCA Features")
 
     st.caption(
-        "Enter V1 to V28 values. These are anonymized "
-        "features from the original credit card dataset."
+        "Enter the 28 anonymized features used by the trained model."
     )
 
-    with st.expander("Enter V1 to V14", expanded=True):
+    with st.expander("Features V1 – V14", expanded=True):
 
         columns = st.columns(2)
 
@@ -120,10 +419,10 @@ with st.form("transaction_form"):
                 transaction_data[f"V{i}"] = st.number_input(
                     f"V{i}",
                     value=0.0,
-                    key=f"v{i}"
+                    key=f"feature_{i}"
                 )
 
-    with st.expander("Enter V15 to V28"):
+    with st.expander("Features V15 – V28"):
 
         columns = st.columns(2)
 
@@ -134,77 +433,98 @@ with st.form("transaction_form"):
                 transaction_data[f"V{i}"] = st.number_input(
                     f"V{i}",
                     value=0.0,
-                    key=f"v{i}"
+                    key=f"feature_{i}"
                 )
 
+    st.divider()
+
     submitted = st.form_submit_button(
-        "Predict Transaction",
+        "Analyze Transaction",
         use_container_width=True
     )
 
 
-# Prediction result
+# ==========================================
+# PREDICTION RESULTS
+# ==========================================
+
 if submitted:
 
     try:
 
         result = predict_transaction(transaction_data)
 
-        st.divider()
+        prediction = result["prediction"]
+        fraud_score = result["fraud_probability"]
+        threshold = result["threshold"]
 
-        st.subheader("📊 Prediction Result")
+        st.write("")
 
-        probability = result["fraud_probability"]
+        st.markdown(
+            '<div class="section-heading">Analysis Results</div>',
+            unsafe_allow_html=True
+        )
 
         col1, col2 = st.columns(2)
 
         with col1:
 
-            if result["prediction"] == 1:
-
-                st.error("🚨 Fraudulent Transaction")
-
+            if prediction == 1:
+                st.error("POTENTIAL FRAUD DETECTED")
             else:
-
-                st.success("✅ Genuine Transaction")
+                st.success("GENUINE TRANSACTION")
 
         with col2:
 
             st.metric(
-                "Fraud Probability",
-                f"{probability * 100:.2f}%"
+                "Model Fraud Score",
+                f"{fraud_score * 100:.2f}%"
             )
 
-        st.write("Fraud Probability")
+        st.markdown("#### Fraud Score")
 
-        st.progress(probability)
+        st.progress(fraud_score)
 
         st.caption(
-            f"Classification threshold: {result['threshold']:.2f}"
+            f"Decision threshold: {threshold:.2f}"
         )
 
-        if result["prediction"] == 1:
+        if prediction == 1:
 
             st.warning(
-                "This transaction has been flagged for potential fraud. "
-                "Further verification is recommended."
+                "This transaction has been flagged as potentially "
+                "fraudulent. Further verification is recommended."
             )
 
         else:
 
             st.info(
-                "This transaction was classified as genuine by the model."
+                "The model classified this transaction as genuine. "
+                "This does not guarantee that the transaction is safe."
             )
+
+        st.caption(
+            "The model score is not a calibrated real-world "
+            "probability of fraud."
+        )
 
     except Exception as error:
 
         st.error(f"Prediction failed: {error}")
 
 
-# Footer
+# ==========================================
+# FOOTER
+# ==========================================
+
 st.divider()
 
-st.caption(
-    "Fraud Detection & Financial Risk Analytics | "
-    "Built using Python, Scikit-learn, SHAP and Streamlit"
+st.markdown(
+    """
+    <div class="footer">
+        <b>FraudGuard | Financial Risk Analytics</b><br>
+        Machine Learning · Python · Streamlit · Scikit-learn
+    </div>
+    """,
+    unsafe_allow_html=True
 )

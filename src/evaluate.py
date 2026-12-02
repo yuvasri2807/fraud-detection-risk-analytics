@@ -1,15 +1,16 @@
 
 import joblib
-from pathlib import Path
-
 import pandas as pd
+
+from pathlib import Path
 
 from sklearn.metrics import (
     precision_score,
     recall_score,
     f1_score,
     average_precision_score,
-    confusion_matrix
+    confusion_matrix,
+    classification_report
 )
 
 from preprocess import load_and_clean_data
@@ -22,89 +23,177 @@ DATA_PATH = PROJECT_ROOT / "data" / "creditcard.csv"
 MODEL_PATH = PROJECT_ROOT / "model" / "fraud_model.pkl"
 
 
-# Load saved model
+# Load preprocessed data
+(
+    X_train,
+    X_val,
+    X_test,
+    y_train,
+    y_val,
+    y_test,
+    scaler
+) = load_and_clean_data(DATA_PATH)
+
+
+# Load trained model
 saved_data = joblib.load(MODEL_PATH)
 
 model = saved_data["model"]
-scaler = saved_data["scaler"]
 
 
-# Load test data
-df = pd.read_csv(DATA_PATH)
-df = df.drop_duplicates()
+# ==========================================
+# STEP 1: THRESHOLD OPTIMIZATION
+# USING VALIDATION DATA
+# ==========================================
 
-X = df.drop("Class", axis=1)
-y = df["Class"]
-
-from sklearn.model_selection import train_test_split
-
-X_train, X_test, y_train, y_test = train_test_split(
-    X,
-    y,
-    test_size=0.2,
-    random_state=42,
-    stratify=y
-)
+print("\n" + "=" * 50)
+print("VALIDATION: THRESHOLD OPTIMIZATION")
+print("=" * 50)
 
 
-# Scale test data using saved scaler
-X_test_scaled = scaler.transform(X_test)
+y_val_probability = model.predict_proba(X_val)[:, 1]
 
 
-# Get fraud probabilities
-y_probability = model.predict_proba(X_test_scaled)[:, 1]
-
-print("PR-AUC:", average_precision_score(y_test, y_probability))
-
-
-# Compare different thresholds
-thresholds = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+thresholds = [
+    0.1, 0.2, 0.3, 0.4, 0.5,
+    0.6, 0.7, 0.8, 0.9
+]
 
 results = []
 
 for threshold in thresholds:
 
-    y_pred = (y_probability >= threshold).astype(int)
+    y_val_pred = (
+        y_val_probability >= threshold
+    ).astype(int)
 
-    precision = precision_score(y_test, y_pred, zero_division=0)
+    precision = precision_score(
+        y_val,
+        y_val_pred,
+        zero_division=0
+    )
 
-    recall = recall_score(y_test, y_pred, zero_division=0)
+    recall = recall_score(
+        y_val,
+        y_val_pred,
+        zero_division=0
+    )
 
-    f1 = f1_score(y_test, y_pred, zero_division=0)
-
-    cm = confusion_matrix(y_test, y_pred)
+    f1 = f1_score(
+        y_val,
+        y_val_pred,
+        zero_division=0
+    )
 
     results.append({
         "Threshold": threshold,
         "Precision": precision,
         "Recall": recall,
-        "F1 Score": f1,
-        "False Positives": cm[0][1],
-        "False Negatives": cm[1][0]
+        "F1 Score": f1
     })
 
 
-# Display results
+# Display threshold comparison
 results_df = pd.DataFrame(results)
 
-print("\nThreshold Comparison:")
+print("\nValidation Threshold Comparison:")
 print(results_df.to_string(index=False))
 
 
-# Select threshold with highest F1 score
-best_result = results_df.loc[results_df["F1 Score"].idxmax()]
+# Select best threshold using validation F1
+best_result = results_df.loc[
+    results_df["F1 Score"].idxmax()
+]
 
-best_threshold = best_result["Threshold"]
+best_threshold = float(best_result["Threshold"])
 
-print("\nBest Threshold:", best_threshold)
-print("Best F1 Score:", best_result["F1 Score"])
-print("Precision:", best_result["Precision"])
-print("Recall:", best_result["Recall"])
+
+print("\nSelected Threshold:", best_threshold)
+print("Validation F1 Score:", best_result["F1 Score"])
+print("Validation Precision:", best_result["Precision"])
+print("Validation Recall:", best_result["Recall"])
 
 
 # Save optimized threshold
-saved_data["threshold"] = float(best_threshold)
+saved_data["threshold"] = best_threshold
 
 joblib.dump(saved_data, MODEL_PATH)
 
 print("\nOptimized threshold saved successfully!")
+
+
+# ==========================================
+# STEP 2: FINAL TEST EVALUATION
+# ==========================================
+
+print("\n" + "=" * 50)
+print("FINAL MODEL EVALUATION: TEST DATA")
+print("=" * 50)
+
+
+# Predict on untouched test data
+y_test_probability = model.predict_proba(X_test)[:, 1]
+
+y_test_pred = (
+    y_test_probability >= best_threshold
+).astype(int)
+
+
+# Calculate final metrics
+test_pr_auc = average_precision_score(
+    y_test,
+    y_test_probability
+)
+
+precision = precision_score(
+    y_test,
+    y_test_pred,
+    zero_division=0
+)
+
+recall = recall_score(
+    y_test,
+    y_test_pred,
+    zero_division=0
+)
+
+f1 = f1_score(
+    y_test,
+    y_test_pred,
+    zero_division=0
+)
+
+
+# Display final results
+print("\nFinal Test Results:")
+
+print("Model:", saved_data["model_name"])
+print("Threshold:", best_threshold)
+print("PR-AUC:", test_pr_auc)
+print("Precision:", precision)
+print("Recall:", recall)
+print("F1 Score:", f1)
+
+
+print("\nClassification Report:")
+
+print(
+    classification_report(
+        y_test,
+        y_test_pred,
+        zero_division=0
+    )
+)
+
+
+print("Confusion Matrix:")
+
+print(
+    confusion_matrix(
+        y_test,
+        y_test_pred
+    )
+)
+
+
+print("\nFinal test evaluation completed successfully!")
