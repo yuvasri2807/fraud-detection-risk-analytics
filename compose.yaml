@@ -1,0 +1,8 @@
+
+services:
+  fraud-detection:
+    build: .
+    container_name: fraud-detection-container
+    ports:
+      - "8502:8501"
+    restart: unless-stopped
