@@ -2,7 +2,7 @@
 
 An end-to-end machine learning application that detects potentially fraudulent credit card transactions using Python and Scikit-learn.
 
-The project includes data preprocessing, exploratory data analysis, class imbalance handling, model comparison, threshold optimization, model evaluation, SHAP-based feature importance, an interactive Streamlit dashboard, Docker containerization, and automated testing.
+The project includes data preprocessing, exploratory data analysis, class imbalance handling, model comparison, automatic model selection, threshold optimization, model evaluation, SHAP-based feature importance, an interactive Streamlit dashboard, Docker containerization, automated testing, and Continuous Integration using GitHub Actions.
 
 ---
 
@@ -15,16 +15,18 @@ The project includes data preprocessing, exploratory data analysis, class imbala
 - Class imbalance handling using SMOTE
 - Logistic Regression and Random Forest model comparison
 - Model selection using validation PR-AUC
-- Classification threshold optimization
+- Automatic classification threshold optimization
 - Independent test dataset evaluation
 - Precision, Recall, F1-score and PR-AUC metrics
 - Confusion matrix analysis
 - SHAP-based feature importance
 - Interactive Streamlit dashboard
 - Transaction-level fraud prediction
+- Input validation for prediction requests
 - Docker containerization
 - Docker Compose deployment
 - Automated testing using pytest
+- Python syntax validation
 - Continuous Integration using GitHub Actions
 
 ---
@@ -64,7 +66,7 @@ Dataset details:
 
 The dataset contains a highly imbalanced target variable, with fraudulent transactions representing a very small proportion of all transactions.
 
-The dataset is not included in the repository. Download creditcard.csv from Kaggle and place it inside the data directory.
+The dataset is not included in the repository. Download `creditcard.csv` from Kaggle and place it inside the `data` directory.
 
 ---
 
@@ -140,23 +142,30 @@ Place the downloaded file here:
 
     data/creditcard.csv
 
-### 4. Train the model
+### 4. Train and evaluate the model
+
+Run:
 
     python src/train.py
 
-This trains and compares Logistic Regression and Random Forest models using the training dataset. The best model is selected using validation PR-AUC and saved as a model artifact.
+This single command:
 
-### 5. Evaluate the model
+1. Loads and preprocesses the dataset.
+2. Splits the data into training, validation, and test sets.
+3. Applies SMOTE only to the training data.
+4. Trains Logistic Regression and Random Forest models.
+5. Compares the models using validation PR-AUC.
+6. Selects the best-performing model.
+7. Saves the trained model and scaler.
+8. Automatically runs threshold optimization.
+9. Selects the classification threshold using validation F1-score.
+10. Evaluates the final model on the independent test dataset.
 
-    python src/evaluate.py
-
-This evaluates classification thresholds using validation data, selects the best threshold based on F1-score, and evaluates the selected model on the independent test dataset.
-
-### 6. Run the prediction script
+### 5. Run the prediction script
 
     python src/predict.py
 
-### 7. Start the Streamlit dashboard
+### 6. Start the Streamlit dashboard
 
     streamlit run dashboard/app.py
 
@@ -232,6 +241,7 @@ Dashboard functionality:
 - Model fraud score display
 - Classification threshold display
 - Prediction result visualization
+- Input validation before prediction
 
 The displayed model fraud score is not a calibrated real-world probability.
 
@@ -269,25 +279,36 @@ Run the test suite:
 
     pytest -v
 
-The tests cover:
+The test suite currently contains 10 tests covering:
 
 - Input feature count validation
 - Prediction output structure
 - Prediction value validation
 - Prediction classification consistency
+- Missing feature detection
+- Unexpected feature detection
+- Non-numeric input validation
+- NaN value validation
+- Infinite value validation
+- Invalid input type validation
+
+All 10 tests currently pass successfully.
 
 ---
 
 ## Continuous Integration
 
-GitHub Actions is configured to automatically execute the test suite when code is pushed to the main branch or when a pull request is created.
+GitHub Actions is configured to automatically execute quality checks when code is pushed to the `main` branch or when a pull request is created.
 
 The workflow performs:
 
 - Repository checkout
-- Python environment setup
+- Python 3.12 environment setup
 - Dependency installation
+- Python syntax validation using `compileall`
 - Automated pytest execution
+
+The CI workflow must successfully complete before the code is considered verified by the automated pipeline.
 
 ---
 
