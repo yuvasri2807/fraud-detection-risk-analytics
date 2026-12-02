@@ -1,5 +1,9 @@
 # Fraud Detection & Financial Risk Analytics
 
+## Live Demo
+
+[Open the Live Fraud Detection Dashboard](https://fraud-detection-risk-analytics-hfrthywtxuhlfgpneg7q7s.streamlit.app/)
+
 An end-to-end machine learning application that detects potentially fraudulent credit card transactions using Python and Scikit-learn.
 
 The project includes data preprocessing, exploratory data analysis, class imbalance handling, model comparison, automatic model selection, threshold optimization, model evaluation, SHAP-based feature importance, an interactive Streamlit dashboard, Docker containerization, automated testing, and Continuous Integration using GitHub Actions.
